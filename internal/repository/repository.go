@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
@@ -8,15 +9,42 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/venexene/gonsai/internal/config"
 	_ "modernc.org/sqlite"
 )
+
+type Interface interface {
+	runMigrations(ctx context.Context, dir string) error
+}
 
 type Repository struct {
 	db *sql.DB
 }
 
-func (r *Repository) runMigrations(dir string) error {
-	_, err := r.db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+func New(ctx context.Context, cfg *config.Config) (*Repository, error) {
+	db, err := sql.Open("sqlite", cfg.DBDSN)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open sql connnection: %w", err)
+	}
+
+	db.SetMaxOpenConns(1)
+
+	if _, err := db.ExecContext(ctx, "PRAGMA foreign_keys = ON"); err != nil {
+		return nil, fmt.Errorf("failed to exec foreign_keys = ON: %w", err)
+	}
+
+	r := &Repository{db: db}
+
+	if err := r.runMigrations(ctx, cfg.MigrationDir); err != nil {
+		return nil, fmt.Errorf("failed to run migrations: %w", err)
+	}
+
+	return r, nil
+}
+
+
+func (r *Repository) runMigrations(ctx context.Context, dir string) error {
+	_, err := r.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
         version    TEXT PRIMARY KEY,
         dirty      INTEGER NOT NULL DEFAULT 0,
         applied_at TEXT    NOT NULL DEFAULT (datetime('now'))
@@ -26,7 +54,7 @@ func (r *Repository) runMigrations(dir string) error {
 	}
 
 	var dirtyVersion string
-	err = r.db.QueryRow("SELECT version FROM schema_migrations WHERE dirty = 1 LIMIT 1").Scan(&dirtyVersion)
+	err = r.db.QueryRowContext(ctx, "SELECT version FROM schema_migrations WHERE dirty = 1 LIMIT 1").Scan(&dirtyVersion)
 	if err != nil && err != sql.ErrNoRows {
 		return fmt.Errorf("failed to check dirty migrations: %w", err)
 	}
@@ -51,7 +79,7 @@ func (r *Repository) runMigrations(dir string) error {
 		version := strings.TrimSuffix(file, ".up.sql")
 
 		var exists bool
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = ?)", version).Scan(&exists)
+		err = r.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = ?)", version).Scan(&exists)
 		if err != nil {
 			return fmt.Errorf("failed to check if migration existst in tracking-table: %w", err)
 		}
@@ -59,7 +87,7 @@ func (r *Repository) runMigrations(dir string) error {
 			continue
 		}
 
-		_, err = r.db.Exec("INSERT OR REPLACE INTO schema_migrations (version, dirty) VALUES (?, 1)", version)
+		_, err = r.db.ExecContext(ctx, "INSERT OR REPLACE INTO schema_migrations (version, dirty) VALUES (?, 1)", version)
 		if err != nil {
 			return fmt.Errorf("failed to insert dirty into tracking-table: %w", err)
 		}
@@ -69,36 +97,15 @@ func (r *Repository) runMigrations(dir string) error {
 			return fmt.Errorf("failed to read %s: %w", file, err)
 		}
 
-		if _, err := r.db.Exec(string(sqlBytes)); err != nil {
+		if _, err := r.db.ExecContext(ctx, string(sqlBytes)); err != nil {
 			return fmt.Errorf("failed to migrate %s: %w", version, err)
 		}
 
-		_, err = r.db.Exec("UPDATE schema_migrations SET dirty = 0 WHERE version = ?", version)
+		_, err = r.db.ExecContext(ctx, "UPDATE schema_migrations SET dirty = 0 WHERE version = ?", version)
 		if err != nil {
 			return fmt.Errorf("failed to update dirty in tracking-table: %w", err)
 		}
 	}
 
 	return nil
-}
-
-func New(dsn string, migrationDir string) (*Repository, error) {
-	db, err := sql.Open("sqlite", dsn)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open sql connnection: %w", err)
-	}
-
-	db.SetMaxOpenConns(1)
-
-	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
-		return nil, fmt.Errorf("failed to exec foreign_keys = ON: %w", err)
-	}
-
-	r := &Repository{db: db}
-
-	if err := r.runMigrations(migrationDir); err != nil {
-		return nil, fmt.Errorf("failed to run migrations: %w", err)
-	}
-
-	return r, nil
 }
