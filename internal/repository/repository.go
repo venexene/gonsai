@@ -10,11 +10,15 @@ import (
 	"strings"
 
 	"github.com/venexene/gonsai/internal/config"
+	"github.com/venexene/gonsai/internal/models"
 	_ "modernc.org/sqlite"
 )
 
 type Interface interface {
-	runMigrations(ctx context.Context, dir string) error
+	Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error)
+    GetTree(ctx context.Context, rootID *int64) ([]models.Comment, error)
+    Delete(ctx context.Context, id int64) error
+    Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error)
 }
 
 type Repository struct {
@@ -44,7 +48,8 @@ func New(ctx context.Context, cfg *config.Config) (*Repository, error) {
 
 
 func (r *Repository) runMigrations(ctx context.Context, dir string) error {
-	_, err := r.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
+	_, err := r.db.ExecContext(ctx, `
+	CREATE TABLE IF NOT EXISTS schema_migrations (
         version    TEXT PRIMARY KEY,
         dirty      INTEGER NOT NULL DEFAULT 0,
         applied_at TEXT    NOT NULL DEFAULT (datetime('now'))
@@ -108,4 +113,171 @@ func (r *Repository) runMigrations(ctx context.Context, dir string) error {
 	}
 
 	return nil
+}
+
+func (r *Repository) Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error) {
+	if parentID != nil {
+		var exists bool
+		err := r.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM comments WHERE id = ?)", parentID).Scan(&exists)
+		if err != nil {
+			return nil, fmt.Errorf("failed to check if parent exists: %w", err)
+		}
+		if !exists {
+			return nil, fmt.Errorf("failed to find parent: %d", *parentID)
+		}
+	}
+
+	var c models.Comment
+
+	err := r.db.QueryRowContext(ctx, `INSERT INTO comments (parent_id, author, body)
+		VALUES (?, ?, ?)
+		RETURNING id, parent_id, author, body, created_at, updated_at;
+	`, parentID, author, body).Scan(&c.ID, &c.ParentID, &c.Author, &c.Body, &c.CreatedAt, &c.UpdatedAt)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to insert comment: %w", err)
+	}
+
+	return &c, nil
+}
+
+func (r *Repository) GetTree(ctx context.Context, rootID *int64) ([]models.Comment, error) {
+	var rows *sql.Rows
+	var err error
+
+	if rootID != nil {
+		rows, err = r.db.QueryContext(ctx, `
+		WITH RECURSIVE subtree AS (
+			SELECT id, parent_id, author, body, created_at, updated_at, 0 AS level
+			FROM comments
+			WHERE id = ?
+			UNION ALL
+			SELECT c.id, c.parent_id, c.author, c.body, c.created_at, c.updated_at, s.level + 1
+			FROM comments c
+			JOIN subtree s ON c.parent_id = s.id
+		)
+		SELECT * FROM subtree
+		ORDER BY created_at ASC;
+		`, rootID)
+
+	} else {
+		rows, err = r.db.QueryContext(ctx, `
+		WITH RECURSIVE subtree AS (
+			SELECT id, parent_id, author, body, created_at, updated_at, 0 AS level
+			FROM comments
+			WHERE parent_id IS NULL
+			UNION ALL
+			SELECT c.id, c.parent_id, c.author, c.body, c.created_at, c.updated_at, s.level + 1
+			FROM comments c
+			JOIN subtree s ON c.parent_id = s.id
+		)
+		SELECT * FROM subtree
+		ORDER BY created_at ASC;
+		`)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to get comments tree: %w", err)
+	}
+
+	tree := []models.Comment{}
+
+	defer rows.Close()
+	for rows.Next() {
+		var c models.Comment
+		err := rows.Scan(&c.ID, &c.ParentID, &c.Author, &c.Body, &c.CreatedAt, &c.UpdatedAt, &c.Level)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan comment: %w", err)
+		}
+		tree = append(tree, c)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate comments: %w", err)
+	}
+
+	return tree, nil
+}
+
+func (r *Repository) Delete(ctx context.Context, id int64) error {
+	result, err := r.db.ExecContext(ctx, "DELETE FROM comments WHERE id = ?;", id)
+	if err != nil {
+		return fmt.Errorf("failed to delete comment %d: %w", id, err)
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("failed to check affected rows: %w", err)
+	}
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (r *Repository) Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error) {
+	offset := (page-1)*pageSize
+	rows, err := r.db.QueryContext(ctx, `
+	SELECT c.id, c.parent_id, c.author, c.body, c.created_at, c.updated_at,
+		snippet(comments_fts, 1, '<mark>', '</mark>', '...', 32) AS snippet
+	FROM comments c
+	JOIN comments_fts fts ON c.id = fts.rowid
+	WHERE comments_fts MATCH ?
+	ORDER BY rank
+	LIMIT ? OFFSET ?;
+	`, query, pageSize, offset)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find comments: %w", err)
+	}
+
+	comments := []models.Comment{}
+
+	defer rows.Close()
+	for rows.Next() {
+		var c models.Comment
+		err := rows.Scan(&c.ID, &c.ParentID, &c.Author, &c.Body, &c.CreatedAt, &c.UpdatedAt, &c.Snippet)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan comment: %w", err)
+		}
+		c.Parents, err = r.getBreadcrumb(ctx, c.ID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get breadcrumb: %w", err)
+		}
+		comments = append(comments, c)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate comments: %w", err)
+	}
+
+	return comments, nil
+}
+
+func (r *Repository) getBreadcrumb(ctx context.Context, id int64) ([]models.Comment, error) {
+    rows, err := r.db.QueryContext(ctx, `
+	WITH RECURSIVE parents AS (
+		SELECT id, parent_id, author, body FROM comments WHERE id = ?
+		UNION ALL
+		SELECT c.id, c.parent_id, c.author, c.body
+		FROM comments c
+		JOIN parents p ON c.id = p.parent_id
+	)
+	SELECT * FROM parents WHERE id != ?;
+    `, id, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get breadcrumb of comment %d: %w", id, err)
+	}
+
+    comments := []models.Comment{}
+
+	defer rows.Close()
+	for rows.Next() {
+		var c models.Comment
+		err := rows.Scan(&c.ID, &c.ParentID, &c.Author, &c.Body)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan comment: %w", err)
+		}
+		comments = append(comments, c)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate comments: %w", err)
+	}
+	
+	return comments, nil
 }
