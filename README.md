@@ -18,7 +18,7 @@ flowchart TB
     Browser[Browser / API Client] -->|HTTP| Router[net/http ServeMux]
     Router -->|POST /comments| Create[Create Handler]
     Router -->|GET /comments| Tree[Tree Handler]
-    Router -->|DELETE /comments/{id}| Delete[Delete Handler]
+    Router -->|DELETE /comments/:id| Delete[Delete Handler]
     Router -->|GET /comments/search| Search[Search Handler]
     Create -->|INSERT + parent check| DB[(SQLite)]
     Tree -->|recursive CTE| DB
