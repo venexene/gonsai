@@ -110,7 +110,7 @@ func (r *Repository) runMigrations(ctx context.Context, dir string) error {
 }
 
 func rowsClose(rows *sql.Rows) {
-    _ = rows.Close()
+	_ = rows.Close()
 }
 
 // Create inserts a new comment.

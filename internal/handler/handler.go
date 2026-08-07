@@ -6,10 +6,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
-	"io"
 
 	"github.com/venexene/gonsai/internal/config"
 	"github.com/venexene/gonsai/internal/models"
@@ -40,7 +40,7 @@ func New(repo CommentRepository, logger *slog.Logger, cfg *config.Config) *Handl
 }
 
 func closeBody(body io.ReadCloser) {
-    _ = body.Close()
+	_ = body.Close()
 }
 
 // LiveCheckHandle responds with {"status":"UP"} for health checks.
