@@ -39,7 +39,6 @@ func New(ctx context.Context, cfg *config.Config) (*Repository, error) {
 	return r, nil
 }
 
-
 func (r *Repository) runMigrations(ctx context.Context, dir string) error {
 	_, err := r.db.ExecContext(ctx, `
 	CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -61,9 +60,9 @@ func (r *Repository) runMigrations(ctx context.Context, dir string) error {
 	}
 
 	entries, err := os.ReadDir(dir)
-    if err != nil {
-        return fmt.Errorf("failed to read migrations dir: %w", err)
-    }
+	if err != nil {
+		return fmt.Errorf("failed to read migrations dir: %w", err)
+	}
 
 	var files []string
 	for _, e := range entries {
@@ -206,7 +205,7 @@ func (r *Repository) Delete(ctx context.Context, id int64) error {
 }
 
 func (r *Repository) Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error) {
-	offset := (page-1)*pageSize
+	offset := (page - 1) * pageSize
 	rows, err := r.db.QueryContext(ctx, `
 	SELECT c.id, c.parent_id, c.author, c.body, c.created_at, c.updated_at,
 		snippet(comments_fts, 0, '<mark>', '</mark>', '...', 32) AS snippet
@@ -243,7 +242,7 @@ func (r *Repository) Search(ctx context.Context, query string, page, pageSize in
 }
 
 func (r *Repository) getBreadcrumb(ctx context.Context, id int64) ([]models.Comment, error) {
-    rows, err := r.db.QueryContext(ctx, `
+	rows, err := r.db.QueryContext(ctx, `
 	WITH RECURSIVE parents AS (
 		SELECT id, parent_id, author, body FROM comments WHERE id = ?
 		UNION ALL
@@ -257,7 +256,7 @@ func (r *Repository) getBreadcrumb(ctx context.Context, id int64) ([]models.Comm
 		return nil, fmt.Errorf("failed to get breadcrumb of comment %d: %w", id, err)
 	}
 
-    comments := []models.Comment{}
+	comments := []models.Comment{}
 
 	defer rows.Close()
 	for rows.Next() {
@@ -271,6 +270,6 @@ func (r *Repository) getBreadcrumb(ctx context.Context, id int64) ([]models.Comm
 	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to iterate comments: %w", err)
 	}
-	
+
 	return comments, nil
 }

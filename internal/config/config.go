@@ -11,10 +11,10 @@ import (
 
 // Config holds all application configuration loaded from environment.
 type Config struct {
-	HTTPPort       string
-	LogFormat      string
-	DBDSN		   string
-	MigrationDir   string
+	HTTPPort     string
+	LogFormat    string
+	DBDSN        string
+	MigrationDir string
 }
 
 const (
@@ -58,7 +58,25 @@ func Load(path string) (*Config, error) {
 	cfg := &Config{
 		HTTPPort:     os.Getenv("HTTP_PORT"),
 		LogFormat:    os.Getenv("LOG_FORMAT"),
-		DBDSN: 		  os.Getenv("DB_DSN"),
+		DBDSN:        os.Getenv("DB_DSN"),
+		MigrationDir: os.Getenv("MIGRATION_DIR"),
+	}
+
+	cfg.applyDefaults()
+
+	if err := cfg.validate(); err != nil {
+		return nil, fmt.Errorf("invalid configs: %w", err)
+	}
+
+	return cfg, nil
+}
+
+// LoadFromEnv reads configuration from OS environment variables only, without a .env file.
+func LoadFromEnv() (*Config, error) {
+	cfg := &Config{
+		HTTPPort:     os.Getenv("HTTP_PORT"),
+		LogFormat:    os.Getenv("LOG_FORMAT"),
+		DBDSN:        os.Getenv("DB_DSN"),
 		MigrationDir: os.Getenv("MIGRATION_DIR"),
 	}
 

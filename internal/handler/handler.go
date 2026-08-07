@@ -14,23 +14,23 @@ import (
 )
 
 type CommentRepository interface {
-    Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error)
-    GetTree(ctx context.Context, rootID *int64) ([]models.Comment, error)
-    Delete(ctx context.Context, id int64) error
-    Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error)
+	Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error)
+	GetTree(ctx context.Context, rootID *int64) ([]models.Comment, error)
+	Delete(ctx context.Context, id int64) error
+	Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error)
 }
 
 type Handler struct {
-	repo CommentRepository
+	repo   CommentRepository
 	logger *slog.Logger
-	cfg *config.Config
+	cfg    *config.Config
 }
 
 func New(repo CommentRepository, logger *slog.Logger, cfg *config.Config) *Handler {
 	return &Handler{
-		repo: repo,
+		repo:   repo,
 		logger: logger,
-		cfg: cfg,
+		cfg:    cfg,
 	}
 }
 
@@ -53,15 +53,15 @@ func (h *Handler) CreateCommentHandle(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		ParentID *int64 `json:"parent_id"`
-		Author string `json:"author"`
-		Body string `json:"body"`
+		Author   string `json:"author"`
+		Body     string `json:"body"`
 	}
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
 		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
-	} 
+	}
 	defer r.Body.Close()
 
 	if req.Author == "" || req.Body == "" {
@@ -77,8 +77,8 @@ func (h *Handler) CreateCommentHandle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := map[string]interface{} {
-		"message": "Comment created",
+	response := map[string]interface{}{
+		"message":    "Comment created",
 		"comment_id": c.ID,
 	}
 
@@ -115,9 +115,9 @@ func (h *Handler) GetTreeHandle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := map[string]interface{} {
+	response := map[string]interface{}{
 		"root_id": rootID,
-		"tree": tree,
+		"tree":    tree,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -196,8 +196,8 @@ func (h *Handler) SearchHandle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := map[string]interface{} {
-		"query": query,
+	response := map[string]interface{}{
+		"query":    query,
 		"comments": comments,
 	}
 
