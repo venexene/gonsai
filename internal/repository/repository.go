@@ -14,13 +14,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type Interface interface {
-	Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error)
-    GetTree(ctx context.Context, rootID *int64) ([]models.Comment, error)
-    Delete(ctx context.Context, id int64) error
-    Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error)
-}
-
 type Repository struct {
 	db *sql.DB
 }

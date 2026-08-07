@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/venexene/gonsai/internal/config"
+	"github.com/venexene/gonsai/internal/handler"
 	"github.com/venexene/gonsai/internal/repository"
 )
 
@@ -19,9 +20,10 @@ import (
 type Dependencies struct {
 	Config     *config.Config
 	Logger     *slog.Logger
-	Repository repository.Interface
+	Repository *repository.Repository
 	Server     *http.Server
 	Router	   *http.ServeMux
+	Handler    *handler.Handler
 }
 
 // Run initializes dependencies, starts the HTTP server, and blocks until a shutdown signal is received.
@@ -53,7 +55,7 @@ func Run() error {
 	}
 	dep.Logger.Info("created repository")
 
-	dep.Router = createRouter()
+	dep.Router = createRouter(dep)
 
 	dep.Server = &http.Server{
 		Addr:         ":" + dep.Config.HTTPPort,
@@ -92,8 +94,12 @@ func Run() error {
 	return nil
 }
 
-func createRouter() *http.ServeMux {
+func createRouter(dep *Dependencies) *http.ServeMux {
 	router := http.NewServeMux()
+
+	dep.Handler = &handler.Handler{}
+
+	router.HandleFunc("/live", dep.Handler.LiveCheckHandle)
 
 	return router
 }
