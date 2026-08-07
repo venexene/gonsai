@@ -24,6 +24,8 @@ const (
 	LogFormatJSON = "json"
 	// DefaultHTTPPort is the default listen port for the HTTP server.
 	DefaultHTTPPort = "8080"
+	// DefaultDBDSN is the default SQLite database file path.
+	DefaultDBDSN = "gonsai.db"
 	// DefaultMigrationDir is the default path to SQL migration files.
 	DefaultMigrationDir = "migrations"
 )
@@ -35,15 +37,15 @@ func (cfg *Config) applyDefaults() {
 	if cfg.LogFormat != LogFormatJSON && cfg.LogFormat != LogFormatText {
 		cfg.LogFormat = LogFormatText
 	}
+	if cfg.DBDSN == "" {
+		cfg.DBDSN = DefaultDBDSN
+	}
 	if cfg.MigrationDir == "" {
 		cfg.MigrationDir = DefaultMigrationDir
 	}
 }
 
 func (cfg *Config) validate() error {
-	if cfg.DBDSN == "" {
-		return fmt.Errorf("DB_DSN is required")
-	}
 	return nil
 }
 

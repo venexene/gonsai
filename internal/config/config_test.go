@@ -7,11 +7,9 @@ import (
 
 func TestLoad_Defaults(t *testing.T) {
 	tests := []struct {
-		name        string
-		env         map[string]string
-		want        Config
-		wantErr     bool
-		errContains string
+		name string
+		env  map[string]string
+		want Config
 	}{
 		{
 			name: "all defaults",
@@ -54,10 +52,14 @@ func TestLoad_Defaults(t *testing.T) {
 			},
 		},
 		{
-			name:        "missing DB_DSN returns error",
-			env:         map[string]string{},
-			wantErr:     true,
-			errContains: "DB_DSN is required",
+			name: "missing DB_DSN falls back to default",
+			env:  map[string]string{},
+			want: Config{
+				HTTPPort:     DefaultHTTPPort,
+				LogFormat:    LogFormatText,
+				DBDSN:        DefaultDBDSN,
+				MigrationDir: DefaultMigrationDir,
+			},
 		},
 	}
 
@@ -71,20 +73,6 @@ func TestLoad_Defaults(t *testing.T) {
 			}
 
 			cfg, err := LoadFromEnv()
-
-			if tt.wantErr {
-				if err == nil {
-					t.Fatal("expected error, got nil")
-				}
-				if tt.errContains != "" {
-					errStr := err.Error()
-					if !contains(errStr, tt.errContains) {
-						t.Errorf("error %q should contain %q", errStr, tt.errContains)
-					}
-				}
-				return
-			}
-
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -164,13 +152,4 @@ func TestConfig_ApplyDefaults(t *testing.T) {
 			}
 		})
 	}
-}
-
-func contains(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
-	return false
 }

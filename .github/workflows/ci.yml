@@ -12,8 +12,11 @@ jobs:
           go-version: '1.25'
           cache: true
       
-      - run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v9
-      - run: golangci-lint run --timeout 5m
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.12.2
+          args: --timeout=5m
 
   test:
     runs-on: ubuntu-latest
@@ -33,6 +36,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t gonsai .
-      - run: docker run --rm -d -p 8080:8080 --name gonsai-test gonsai
+      - run: docker run --rm -d -p 8080:8080 -e DB_DSN=/tmp/gonsai.db --name gonsai-test gonsai
       - run: sleep 2 && curl -f http://localhost:8080/live
       - run: docker stop gonsai-test
