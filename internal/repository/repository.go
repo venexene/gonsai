@@ -24,7 +24,7 @@ func New(ctx context.Context, cfg *config.Config) (*Repository, error) {
 		return nil, fmt.Errorf("failed to open sql connnection: %w", err)
 	}
 
-	db.SetMaxOpenConns(1)
+	db.SetMaxOpenConns(2)
 
 	if _, err := db.ExecContext(ctx, "PRAGMA foreign_keys = ON"); err != nil {
 		return nil, fmt.Errorf("failed to exec foreign_keys = ON: %w", err)
@@ -209,7 +209,7 @@ func (r *Repository) Search(ctx context.Context, query string, page, pageSize in
 	offset := (page-1)*pageSize
 	rows, err := r.db.QueryContext(ctx, `
 	SELECT c.id, c.parent_id, c.author, c.body, c.created_at, c.updated_at,
-		snippet(comments_fts, 1, '<mark>', '</mark>', '...', 32) AS snippet
+		snippet(comments_fts, 0, '<mark>', '</mark>', '...', 32) AS snippet
 	FROM comments c
 	JOIN comments_fts fts ON c.id = fts.rowid
 	WHERE comments_fts MATCH ?
