@@ -22,7 +22,7 @@ type Dependencies struct {
 	Logger     *slog.Logger
 	Repository *repository.Repository
 	Server     *http.Server
-	Router	   *http.ServeMux
+	Router     *http.ServeMux
 }
 
 // Run initializes dependencies, starts the HTTP server, and blocks until a shutdown signal is received.
@@ -96,17 +96,22 @@ func Run() error {
 func createRouter(dep *Dependencies) *http.ServeMux {
 	router := http.NewServeMux()
 
-	handler := handler.New(dep.Repository, dep.Logger, dep.Config)
+	h := handler.New(dep.Repository, dep.Logger, dep.Config)
 
-	router.HandleFunc("/live", handler.LiveCheckHandle)
+	router.HandleFunc("/live", h.LiveCheckHandle)
 
-	router.HandleFunc("POST /comments", handler.CreateCommentHandle)
+	router.HandleFunc("POST /comments", h.CreateCommentHandle)
 
-	router.HandleFunc("GET /comments", handler.GetTreeHandle)
+	router.HandleFunc("GET /comments", h.GetTreeHandle)
 
-	router.HandleFunc("DELETE /comments/{id}", handler.DeleteHandle)
+	router.HandleFunc("DELETE /comments/{id}", h.DeleteHandle)
 
-	router.HandleFunc("GET /comments/search", handler.SearchHandle)
+	router.HandleFunc("GET /comments/search", h.SearchHandle)
+
+	router.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("web"))))
+	router.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "web/index.html")
+	})
 
 	return router
 }

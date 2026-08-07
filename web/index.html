@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CommentTree</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CommentTree</h1>
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Поиск по комментариям...">
+                <button id="search-btn">Найти</button>
+                <button id="clear-search-btn" class="secondary">Сбросить</button>
+            </div>
+        </header>
+
+        <main>
+            <div id="search-results" class="hidden">
+                <h2>Результаты поиска: <span id="search-query"></span></h2>
+                <div id="search-list"></div>
+            </div>
+
+            <div id="comments-tree">
+                <h2>Комментарии</h2>
+                <div id="tree-container">
+                    <p class="loading">Загрузка...</p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <div class="new-comment-form">
+                <h3>Новый комментарий</h3>
+                <input type="text" id="new-author" placeholder="Ваше имя" maxlength="100">
+                <textarea id="new-body" placeholder="Текст комментария" rows="3" maxlength="5000"></textarea>
+                <button id="submit-root">Отправить</button>
+                <span id="form-error" class="error hidden"></span>
+            </div>
+        </footer>
+    </div>
+
+    <div id="reply-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Ответить</h3>
+            <input type="text" id="reply-author" placeholder="Ваше имя" maxlength="100">
+            <textarea id="reply-body" placeholder="Текст ответа" rows="3" maxlength="5000"></textarea>
+            <div class="modal-buttons">
+                <button id="submit-reply">Ответить</button>
+                <button id="cancel-reply" class="secondary">Отмена</button>
+            </div>
+            <span id="reply-error" class="error hidden"></span>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

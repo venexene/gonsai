@@ -1,0 +1,268 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f5f5f5;
+    color: #333;
+    line-height: 1.5;
+}
+
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+header {
+    margin-bottom: 20px;
+}
+
+header h1 {
+    font-size: 24px;
+    margin-bottom: 12px;
+    color: #1a1a1a;
+}
+
+.search-bar {
+    display: flex;
+    gap: 8px;
+}
+
+.search-bar input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.search-bar input:focus {
+    outline: none;
+    border-color: #4a90d9;
+    box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.2);
+}
+
+/* ---- Buttons ---- */
+button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    background: #4a90d9;
+    color: #fff;
+    transition: background 0.15s;
+}
+
+button:hover {
+    background: #3a7bc8;
+}
+
+button.secondary {
+    background: #e0e0e0;
+    color: #333;
+}
+
+button.secondary:hover {
+    background: #ccc;
+}
+
+button.danger {
+    background: transparent;
+    color: #c0392b;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+button.danger:hover {
+    background: #fde8e8;
+}
+
+button.reply-btn {
+    background: transparent;
+    color: #4a90d9;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+button.reply-btn:hover {
+    background: #e8f0fe;
+}
+
+/* ---- Tree ---- */
+#tree-container,
+#search-list {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px;
+    min-height: 100px;
+}
+
+.comment {
+    padding: 10px 12px;
+    border-left: 3px solid transparent;
+    margin-bottom: 2px;
+    border-radius: 4px;
+    transition: background 0.1s;
+}
+
+.comment:hover {
+    background: #f9f9f9;
+}
+
+.comment.level-0 { border-left-color: #4a90d9; }
+.comment.level-1 { border-left-color: #50c878; }
+.comment.level-2 { border-left-color: #f0a030; }
+.comment.level-3 { border-left-color: #c060d0; }
+.comment.level-4 { border-left-color: #40b0c0; }
+
+.comment-meta {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 4px;
+}
+
+.comment-author {
+    font-weight: 600;
+    color: #555;
+}
+
+.comment-body {
+    font-size: 15px;
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.comment-body mark {
+    background: #fff3b0;
+    padding: 1px 2px;
+    border-radius: 2px;
+}
+
+.comment-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* ---- Breadcrumb ---- */
+.breadcrumb {
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 4px;
+}
+
+.breadcrumb span {
+    color: #4a90d9;
+}
+
+.breadcrumb .sep {
+    color: #ccc;
+    margin: 0 4px;
+}
+
+/* ---- Forms ---- */
+.new-comment-form {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 20px;
+}
+
+.new-comment-form h3 {
+    margin-bottom: 10px;
+    font-size: 16px;
+}
+
+.new-comment-form input,
+.new-comment-form textarea,
+.modal input,
+.modal textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 8px;
+}
+
+.new-comment-form input:focus,
+.new-comment-form textarea:focus,
+.modal input:focus,
+.modal textarea:focus {
+    outline: none;
+    border-color: #4a90d9;
+    box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.2);
+}
+
+/* ---- Modal ---- */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+.modal-content {
+    background: #fff;
+    border-radius: 10px;
+    padding: 24px;
+    width: 90%;
+    max-width: 500px;
+}
+
+.modal-content h3 {
+    margin-bottom: 12px;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+/* ---- Utility ---- */
+.hidden {
+    display: none !important;
+}
+
+.error {
+    color: #c0392b;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.loading {
+    color: #999;
+    text-align: center;
+    padding: 40px;
+}
+
+#search-results h2 {
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+#search-results {
+    margin-bottom: 20px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 600px) {
+    .container {
+        padding: 10px;
+    }
+    .search-bar {
+        flex-wrap: wrap;
+    }
+}
