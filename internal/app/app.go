@@ -25,7 +25,9 @@ type Dependencies struct {
 	Router     *http.ServeMux
 }
 
-// Run initializes dependencies, starts the HTTP server, and blocks until a shutdown signal is received.
+// Run initializes all dependencies (config, logger, database, router, HTTP server),
+// starts the server, and blocks until a shutdown signal (SIGINT/SIGTERM) is received.
+// Performs graceful shutdown with a 5-second timeout.
 func Run() error {
 	dep := &Dependencies{}
 	var err error

@@ -1,3 +1,4 @@
+// Package repository implements the data access layer for comments.
 package repository
 
 import (
@@ -18,6 +19,7 @@ type Repository struct {
 	db *sql.DB
 }
 
+// New opens a SQLite database, enables foreign keys, runs migrations, and returns a ready-to-use Repository.
 func New(ctx context.Context, cfg *config.Config) (*Repository, error) {
 	db, err := sql.Open("sqlite", cfg.DBDSN)
 	if err != nil {
@@ -107,6 +109,7 @@ func (r *Repository) runMigrations(ctx context.Context, dir string) error {
 	return nil
 }
 
+// Create inserts a new comment.
 func (r *Repository) Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error) {
 	if parentID != nil {
 		var exists bool
@@ -133,6 +136,7 @@ func (r *Repository) Create(ctx context.Context, parentID *int64, author, body s
 	return &c, nil
 }
 
+// GetTree returns a flat list of comments representing a comment tree.
 func (r *Repository) GetTree(ctx context.Context, rootID *int64) ([]models.Comment, error) {
 	var rows *sql.Rows
 	var err error
@@ -189,6 +193,7 @@ func (r *Repository) GetTree(ctx context.Context, rootID *int64) ([]models.Comme
 	return tree, nil
 }
 
+// Delete removes a comment and all its descendants.
 func (r *Repository) Delete(ctx context.Context, id int64) error {
 	result, err := r.db.ExecContext(ctx, "DELETE FROM comments WHERE id = ?;", id)
 	if err != nil {
@@ -204,6 +209,7 @@ func (r *Repository) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
+// Search performs a full-text search using FTS5 and returns matching comments with highlighted snippets.
 func (r *Repository) Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error) {
 	offset := (page - 1) * pageSize
 	rows, err := r.db.QueryContext(ctx, `

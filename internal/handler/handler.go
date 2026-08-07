@@ -1,3 +1,4 @@
+// Package handler implements HTTP handlers.
 package handler
 
 import (
@@ -13,6 +14,7 @@ import (
 	"github.com/venexene/gonsai/internal/models"
 )
 
+// CommentRepository defines the interface for comment storage operations.
 type CommentRepository interface {
 	Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error)
 	GetTree(ctx context.Context, rootID *int64) ([]models.Comment, error)
@@ -20,12 +22,14 @@ type CommentRepository interface {
 	Search(ctx context.Context, query string, page, pageSize int) ([]models.Comment, error)
 }
 
+// Handler holds HTTP handlers for the comment API.
 type Handler struct {
 	repo   CommentRepository
 	logger *slog.Logger
 	cfg    *config.Config
 }
 
+// New creates a Handler with the given dependencies.
 func New(repo CommentRepository, logger *slog.Logger, cfg *config.Config) *Handler {
 	return &Handler{
 		repo:   repo,
@@ -34,6 +38,7 @@ func New(repo CommentRepository, logger *slog.Logger, cfg *config.Config) *Handl
 	}
 }
 
+// LiveCheckHandle responds with {"status":"UP"} for health checks.
 func (h *Handler) LiveCheckHandle(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -45,6 +50,7 @@ func (h *Handler) LiveCheckHandle(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// CreateCommentHandle handles POST /comments and creates new comment.
 func (h *Handler) CreateCommentHandle(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -90,6 +96,7 @@ func (h *Handler) CreateCommentHandle(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetTreeHandle handles GET /comments and GET /comments?parent={id}. Returns comments tree.
 func (h *Handler) GetTreeHandle(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -128,6 +135,7 @@ func (h *Handler) GetTreeHandle(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// DeleteHandle handles DELETE /comments/{id}. Removes the comment and all its descendants.
 func (h *Handler) DeleteHandle(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -160,6 +168,8 @@ func (h *Handler) DeleteHandle(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// SearchHandle handles GET /comments/search?q={query} with optional page and
+// pageSize parameters. Returns matching comments with FTS5 snippets and breadcrumbs.
 func (h *Handler) SearchHandle(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
