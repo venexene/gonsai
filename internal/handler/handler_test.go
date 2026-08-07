@@ -57,7 +57,7 @@ func TestLiveCheckHandle(t *testing.T) {
 	}
 
 	var resp map[string]string
-	json.NewDecoder(w.Body).Decode(&resp)
+	_ = json.NewDecoder(w.Body).Decode(&resp)
 	if resp["status"] != "UP" {
 		t.Errorf("status field: got %q, want %q", resp["status"], "UP")
 	}
@@ -151,7 +151,7 @@ func TestCreateCommentHandle(t *testing.T) {
 
 			if tt.wantStatus == http.StatusCreated {
 				var resp map[string]interface{}
-				json.NewDecoder(w.Body).Decode(&resp)
+				_ = json.NewDecoder(w.Body).Decode(&resp)
 				if resp["comment_id"] == nil {
 					t.Error("response should contain comment_id")
 				}

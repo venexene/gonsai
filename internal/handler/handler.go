@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"io"
 
 	"github.com/venexene/gonsai/internal/config"
 	"github.com/venexene/gonsai/internal/models"
@@ -36,6 +37,10 @@ func New(repo CommentRepository, logger *slog.Logger, cfg *config.Config) *Handl
 		logger: logger,
 		cfg:    cfg,
 	}
+}
+
+func closeBody(body io.ReadCloser) {
+    _ = body.Close()
 }
 
 // LiveCheckHandle responds with {"status":"UP"} for health checks.
@@ -68,7 +73,7 @@ func (h *Handler) CreateCommentHandle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
 	}
-	defer r.Body.Close()
+	defer closeBody(r.Body)
 
 	if req.Author == "" || req.Body == "" {
 		http.Error(w, "author and body are required", http.StatusBadRequest)

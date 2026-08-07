@@ -18,7 +18,7 @@ func setupTestDB(t *testing.T) *Repository {
 	if err != nil {
 		t.Fatalf("failed to open test db: %v", err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 
 	db.SetMaxOpenConns(2)
 
@@ -120,8 +120,8 @@ func TestGetTree(t *testing.T) {
 
 	t.Run("roots only", func(t *testing.T) {
 		repo := setupTestDB(t)
-		repo.Create(ctx, nil, "A", "root1")
-		repo.Create(ctx, nil, "B", "root2")
+		_, _ = repo.Create(ctx, nil, "A", "root1")
+		_, _ = repo.Create(ctx, nil, "B", "root2")
 
 		tree, err := repo.GetTree(ctx, nil)
 		if err != nil {
@@ -140,10 +140,10 @@ func TestGetTree(t *testing.T) {
 	t.Run("tree with replies", func(t *testing.T) {
 		repo := setupTestDB(t)
 		r1, _ := repo.Create(ctx, nil, "A", "root")
-		repo.Create(ctx, nil, "B", "root")
+		_, _ = repo.Create(ctx, nil, "B", "root")
 
 		pid := r1.ID
-		repo.Create(ctx, &pid, "C", "reply to r1")
+		_, _ = repo.Create(ctx, &pid, "C", "reply to r1")
 
 		tree, err := repo.GetTree(ctx, nil)
 		if err != nil {
@@ -157,7 +157,7 @@ func TestGetTree(t *testing.T) {
 	t.Run("specific subtree", func(t *testing.T) {
 		repo := setupTestDB(t)
 		r1, _ := repo.Create(ctx, nil, "A", "root1")
-		repo.Create(ctx, nil, "B", "root2")
+		_, _ = repo.Create(ctx, nil, "B", "root2")
 		pid := r1.ID
 		reply, _ := repo.Create(ctx, &pid, "C", "reply")
 		replyID := reply.ID
@@ -242,7 +242,7 @@ func TestDelete(t *testing.T) {
 		repo := setupTestDB(t)
 		r, _ := repo.Create(ctx, nil, "A", "root")
 		pid := r.ID
-		repo.Create(ctx, &pid, "B", "reply")
+		_, _ = repo.Create(ctx, &pid, "B", "reply")
 
 		if err := repo.Delete(ctx, r.ID); err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -261,13 +261,13 @@ func TestDelete(t *testing.T) {
 		repo := setupTestDB(t)
 		r1, _ := repo.Create(ctx, nil, "A", "root1")
 		pid1 := r1.ID
-		repo.Create(ctx, &pid1, "B", "reply1")
+		_, _ = repo.Create(ctx, &pid1, "B", "reply1")
 
 		r2, _ := repo.Create(ctx, nil, "C", "root2")
 		pid2 := r2.ID
-		repo.Create(ctx, &pid2, "D", "reply2")
+		_, _ = repo.Create(ctx, &pid2, "D", "reply2")
 
-		repo.Delete(ctx, r1.ID)
+		_ = repo.Delete(ctx, r1.ID)
 
 		tree, err := repo.GetTree(ctx, nil)
 		if err != nil {
@@ -284,7 +284,7 @@ func TestSearch(t *testing.T) {
 
 	t.Run("finds matching comment", func(t *testing.T) {
 		repo := setupTestDB(t)
-		repo.Create(ctx, nil, "A", "сегодня прекрасная погода")
+		_, _ = repo.Create(ctx, nil, "A", "сегодня прекрасная погода")
 
 		results, err := repo.Search(ctx, "погода", 1, 20)
 		if err != nil {
@@ -300,7 +300,7 @@ func TestSearch(t *testing.T) {
 
 	t.Run("no matches", func(t *testing.T) {
 		repo := setupTestDB(t)
-		repo.Create(ctx, nil, "A", "hello")
+		_, _ = repo.Create(ctx, nil, "A", "hello")
 
 		results, err := repo.Search(ctx, "zzzzznonexistent", 1, 20)
 		if err != nil {
@@ -314,7 +314,7 @@ func TestSearch(t *testing.T) {
 	t.Run("respects page size", func(t *testing.T) {
 		repo := setupTestDB(t)
 		for i := 0; i < 5; i++ {
-			repo.Create(ctx, nil, "A", "общий текст для поиска")
+			_, _ = repo.Create(ctx, nil, "A", "общий текст для поиска")
 		}
 
 		results, err := repo.Search(ctx, "текст", 1, 3)

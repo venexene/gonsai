@@ -64,10 +64,10 @@ func TestLoad_Defaults(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, k := range []string{"HTTP_PORT", "LOG_FORMAT", "DB_DSN", "MIGRATION_DIR"} {
-				os.Unsetenv(k)
+				_ = os.Unsetenv(k)
 			}
 			for k, v := range tt.env {
-				os.Setenv(k, v)
+				_ = os.Setenv(k, v)
 			}
 
 			cfg, err := LoadFromEnv()
@@ -106,9 +106,9 @@ func TestLoad_Defaults(t *testing.T) {
 }
 
 func TestLoadFromEnv_NoEnvFile(t *testing.T) {
-	os.Unsetenv("DB_DSN")
-	os.Setenv("DB_DSN", "from_os.db")
-	os.Setenv("HTTP_PORT", "3000")
+	_ = os.Unsetenv("DB_DSN")
+	_ = os.Setenv("DB_DSN", "from_os.db")
+	_ = os.Setenv("HTTP_PORT", "3000")
 
 	cfg, err := LoadFromEnv()
 	if err != nil {

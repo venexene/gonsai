@@ -109,6 +109,10 @@ func (r *Repository) runMigrations(ctx context.Context, dir string) error {
 	return nil
 }
 
+func rowsClose(rows *sql.Rows) {
+    _ = rows.Close()
+}
+
 // Create inserts a new comment.
 func (r *Repository) Create(ctx context.Context, parentID *int64, author, body string) (*models.Comment, error) {
 	if parentID != nil {
@@ -177,7 +181,7 @@ func (r *Repository) GetTree(ctx context.Context, rootID *int64) ([]models.Comme
 
 	tree := []models.Comment{}
 
-	defer rows.Close()
+	defer rowsClose(rows)
 	for rows.Next() {
 		var c models.Comment
 		err := rows.Scan(&c.ID, &c.ParentID, &c.Author, &c.Body, &c.CreatedAt, &c.UpdatedAt, &c.Level)
@@ -227,7 +231,7 @@ func (r *Repository) Search(ctx context.Context, query string, page, pageSize in
 
 	comments := []models.Comment{}
 
-	defer rows.Close()
+	defer rowsClose(rows)
 	for rows.Next() {
 		var c models.Comment
 		err := rows.Scan(&c.ID, &c.ParentID, &c.Author, &c.Body, &c.CreatedAt, &c.UpdatedAt, &c.Snippet)
@@ -264,7 +268,7 @@ func (r *Repository) getBreadcrumb(ctx context.Context, id int64) ([]models.Comm
 
 	comments := []models.Comment{}
 
-	defer rows.Close()
+	defer rowsClose(rows)
 	for rows.Next() {
 		var c models.Comment
 		err := rows.Scan(&c.ID, &c.ParentID, &c.Author, &c.Body)
